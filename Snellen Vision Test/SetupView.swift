@@ -124,7 +124,9 @@ struct SetupView: View {
             }
             .padding(.horizontal, 20)
         }
+        #if os(iOS)
         .scrollDismissesKeyboard(.immediately)
+        #endif
         .onTapGesture { fieldFocused = false }
         .onAppear {
             if viewingDistance > 0 { inputText = "\(Int(viewingDistance))" }
@@ -195,7 +197,9 @@ struct SetupView: View {
                 TextField("e.g. 20", text: $inputText)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
+                    #if os(iOS)
                     .keyboardType(.decimalPad)
+                    #endif
                     .focused($fieldFocused)
                     .onChange(of: inputText) { _, _ in
                         inputError = nil

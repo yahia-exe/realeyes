@@ -30,13 +30,15 @@ final class CameraDistanceManager: NSObject, ObservableObject {
     }
 
     private func setup() {
-        guard
-            let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
-            let input = try? AVCaptureDeviceInput(device: device)
-        else { return }
+        #if os(iOS)
+        let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
+        #else
+        let device = AVCaptureDevice.default(for: .video)
+        #endif
+        guard let device, let input = try? AVCaptureDeviceInput(device: device) else { return }
 
         session.beginConfiguration()
-        session.sessionPreset = .medium
+        if session.canSetSessionPreset(.medium) { session.sessionPreset = .medium }
         if session.canAddInput(input) { session.addInput(input) }
 
         let output = AVCaptureVideoDataOutput()
@@ -85,6 +87,7 @@ extension CameraDistanceManager: AVCaptureVideoDataOutputSampleBufferDelegate {
 
 // MARK: - Live camera preview (UIKit bridge)
 
+#if os(iOS)
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
 
@@ -109,3 +112,30 @@ struct CameraPreview: UIViewRepresentable {
         }
     }
 }
+#else
+struct CameraPreview: NSViewRepresentable {
+    let session: AVCaptureSession
+
+    func makeNSView(context: Context) -> PreviewNSView { PreviewNSView(session: session) }
+    func updateNSView(_ nsView: PreviewNSView, context: Context) {}
+
+    final class PreviewNSView: NSView {
+        private let previewLayer: AVCaptureVideoPreviewLayer
+
+        init(session: AVCaptureSession) {
+            previewLayer = AVCaptureVideoPreviewLayer(session: session)
+            previewLayer.videoGravity = .resizeAspect
+            previewLayer.backgroundColor = NSColor(red: 0.04, green: 0.08, blue: 0.18, alpha: 1).cgColor
+            super.init(frame: .zero)
+            wantsLayer = true
+            layer?.addSublayer(previewLayer)
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func layout() {
+            super.layout()
+            previewLayer.frame = bounds
+        }
+    }
+}
+#endif

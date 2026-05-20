@@ -35,7 +35,7 @@ struct HomeView: View {
 
             // ── Title ───────────────────────────────────────────────────────
             VStack(spacing: 6) {
-                Text("SNELLEN")
+                Text("REALEYES")
                     .font(.system(size: 44, weight: .black, design: .rounded))
                     .foregroundColor(.white)
                     .tracking(7)

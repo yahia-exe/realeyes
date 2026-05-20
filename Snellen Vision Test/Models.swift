@@ -1,5 +1,9 @@
 import Foundation
+#if os(iOS)
 import UIKit
+#else
+import AppKit
+#endif
 
 // MARK: - Snellen chart data
 
@@ -57,12 +61,12 @@ func buildTestLines() -> [TestLine] {
 
 // MARK: - Score a line
 
-func scoreLine(expected: [String], input: String) -> (errors: Int, passed: Bool) {
-    let cleaned = input.uppercased().filter { LETTER_POOL.contains(String($0)) }
-    let inputLetters = cleaned.map { String($0) }
+func scoreLine(expected: [String], input: String, strict: Bool = false) -> (errors: Int, passed: Bool) {
+    let inputLetters = input.uppercased().filter { $0.isLetter }.map { String($0) }
     let matched = zip(expected, inputLetters).filter { $0 == $1 }.count
     let errors = expected.count - matched
-    return (errors, errors <= 1)
+    let passed = strict ? errors == 0 : errors <= 1
+    return (errors, passed)
 }
 
 // MARK: - Determine best acuity from results
@@ -82,21 +86,25 @@ func bestAcuity(from results: [LineResult]) -> String {
 func snellenFontSize(acuity: String, distanceInches: Double) -> CGFloat {
     // 20/20 letter physical height at 20 feet = 8.73 mm
     // Derive screen logical PPI from the device's native resolution
-    let screen   = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen
-    let nativeH  = screen?.nativeBounds.height ?? 2532
-    let scale    = screen?.nativeScale ?? 3.0
-    // Map known native heights to physical PPI
+    #if os(iOS)
+    let screen  = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen
+    let nativeH = screen?.nativeBounds.height ?? 2532
+    let scale   = screen?.nativeScale ?? 3.0
     let physicalPPI: CGFloat
     switch nativeH {
-    case 2796, 2868: physicalPPI = 460   // Pro Max (14/15/16)
-    case 2556, 2622: physicalPPI = 460   // Pro (15/16)
-    case 2532:       physicalPPI = 460   // 12/13/14 Pro
-    case 2436:       physicalPPI = 458   // X / XS / 11 Pro
-    case 2340:       physicalPPI = 476   // 12 mini / 13 mini
-    case 1792:       physicalPPI = 326   // XR / 11
-    case 1334:       physicalPPI = 326   // SE2/3 / 6-8
+    case 2796, 2868: physicalPPI = 460
+    case 2556, 2622: physicalPPI = 460
+    case 2532:       physicalPPI = 460
+    case 2436:       physicalPPI = 458
+    case 2340:       physicalPPI = 476
+    case 1792:       physicalPPI = 326
+    case 1334:       physicalPPI = 326
     default:         physicalPPI = 326
     }
+    #else
+    let scale: CGFloat      = NSScreen.main?.backingScaleFactor ?? 2.0
+    let physicalPPI: CGFloat = 110  // typical Mac display (~110 physical PPI)
+    #endif
     let logicalPPI = physicalPPI / scale        // points per physical inch
 
     // Physical height of a 20/20 letter at 20 feet = 8.73 mm = 0.3437 inches

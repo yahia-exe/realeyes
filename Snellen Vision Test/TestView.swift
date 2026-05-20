@@ -31,15 +31,14 @@ final class SpeechEngine {
         request = req
         task = recognizer?.recognitionTask(with: req) { result, _ in
             guard let result else { return }
-            // Pick the highest-confidence alternative, not just the first
+            // Pick the highest-confidence alternative, keep all letters for full transparency
             let best = result.transcriptions
                 .compactMap { t -> (String, Float)? in
-                    let filtered = String(t.formattedString.uppercased()
-                        .filter { LETTER_POOL.contains(String($0)) })
-                    guard !filtered.isEmpty else { return nil }
+                    let letters = String(t.formattedString.uppercased().filter { $0.isLetter })
+                    guard !letters.isEmpty else { return nil }
                     let conf = t.segments.map(\.confidence).reduce(0, +) /
                                Float(max(t.segments.count, 1))
-                    return (filtered, conf)
+                    return (letters, conf)
                 }
                 .max(by: { $0.1 < $1.1 })?.0
             if let best { onResult(best) }
@@ -217,9 +216,13 @@ struct TestView: View {
                     .font(.system(size: 28, weight: .bold, design: .monospaced))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white)
+                    #if os(iOS)
                     .textInputAutocapitalization(.characters)
+                    #endif
                     .autocorrectionDisabled()
+                    #if os(iOS)
                     .submitLabel(.done)
+                    #endif
                     .onChange(of: typedInput) { _, val in
                         let up = val.uppercased()
                         if up != val { typedInput = up }
@@ -315,7 +318,8 @@ struct TestView: View {
     func submitAnswer() {
         guard let line = current else { return }
         let input = inputMode == .typing ? typedInput : recognizedText
-        let (errors, passed) = scoreLine(expected: line.letters, input: input)
+        let strict = index < 3   // lines 1–3 (20/200, 20/100, 20/70): zero errors required
+        let (errors, passed) = scoreLine(expected: line.letters, input: input, strict: strict)
         results.append(LineResult(acuity: line.acuity, letters: line.letters,
                                   userInput: input, errors: errors, passed: passed))
         withAnimation(.spring()) { lineOutcome = passed ? .pass : .fail }
