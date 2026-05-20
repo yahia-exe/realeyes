@@ -1,24 +1,66 @@
-//
-//  ContentView.swift
-//  Snellen Vision Test
-//
-//  Created by Yahia Fouda on 5/19/26.
-//
-
 import SwiftUI
 
+enum AppScreen { case home, setup, test, results }
+
 struct ContentView: View {
+    @EnvironmentObject var cam: CameraDistanceManager
+
+    @State private var screen: AppScreen = .home
+    @State private var selectedEye: String = "Both Eyes"
+    @State private var visionCorrection: String = "Without Correction"
+    @State private var testResults: [LineResult] = []
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        ZStack {
+            AmbientBackground()
+
+            Group {
+                switch screen {
+                case .home:
+                    HomeView(onStart: { go(.setup) })
+
+                case .setup:
+                    SetupView(
+                        selectedEye: $selectedEye,
+                        visionCorrection: $visionCorrection,
+                        onContinue: { go(.test) }
+                    )
+
+                case .test:
+                    TestView(onFinish: { results in
+                        testResults = results
+                        go(.results)
+                    })
+
+                case .results:
+                    ResultsView(
+                        results: testResults,
+                        eye: selectedEye,
+                        correction: visionCorrection,
+                        onRetake: { go(.setup) },
+                        onHome: { go(.home) }
+                    )
+                }
+            }
+            .transition(.asymmetric(
+                insertion: .move(edge: .trailing).combined(with: .opacity),
+                removal:   .move(edge: .leading ).combined(with: .opacity)
+            ))
         }
-        .padding()
+        .animation(.spring(response: 0.42, dampingFraction: 0.88), value: screen)
+        .preferredColorScheme(.dark)
+        .onChange(of: screen) { _, newScreen in
+            if newScreen == .test {
+                cam.start()
+            } else {
+                cam.stop()
+            }
+        }
+    }
+
+    private func go(_ dest: AppScreen) {
+        withAnimation { screen = dest }
     }
 }
 
-#Preview {
-    ContentView()
-}
+#Preview { ContentView().environmentObject(CameraDistanceManager()) }

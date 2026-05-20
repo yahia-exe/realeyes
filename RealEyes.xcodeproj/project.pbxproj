@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		2AD84CA22FBD638300563E77 /* Snellen Vision Test.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Snellen Vision Test.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		2AD84CA22FBD638300563E77 /* RealEyes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RealEyes.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -40,7 +40,7 @@
 		2AD84CA32FBD638300563E77 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				2AD84CA22FBD638300563E77 /* Snellen Vision Test.app */,
+				2AD84CA22FBD638300563E77 /* RealEyes.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +48,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		2AD84CA12FBD638300563E77 /* Snellen Vision Test */ = {
+		2AD84CA12FBD638300563E77 /* RealEyes */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 2AD84CAD2FBD638500563E77 /* Build configuration list for PBXNativeTarget "Snellen Vision Test" */;
+			buildConfigurationList = 2AD84CAD2FBD638500563E77 /* Build configuration list for PBXNativeTarget "RealEyes" */;
 			buildPhases = (
 				2AD84C9E2FBD638300563E77 /* Sources */,
 				2AD84C9F2FBD638300563E77 /* Frameworks */,
@@ -63,11 +63,11 @@
 			fileSystemSynchronizedGroups = (
 				2AD84CA42FBD638300563E77 /* Snellen Vision Test */,
 			);
-			name = "Snellen Vision Test";
+			name = RealEyes;
 			packageProductDependencies = (
 			);
 			productName = "Snellen Vision Test";
-			productReference = 2AD84CA22FBD638300563E77 /* Snellen Vision Test.app */;
+			productReference = 2AD84CA22FBD638300563E77 /* RealEyes.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +85,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 2AD84C9D2FBD638300563E77 /* Build configuration list for PBXProject "Snellen Vision Test" */;
+			buildConfigurationList = 2AD84C9D2FBD638300563E77 /* Build configuration list for PBXProject "RealEyes" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +99,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				2AD84CA12FBD638300563E77 /* Snellen Vision Test */,
+				2AD84CA12FBD638300563E77 /* RealEyes */,
 			);
 		};
 /* End PBXProject section */
@@ -256,11 +256,15 @@
 				DEVELOPMENT_TEAM = TTMGX76N94;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Used to measure your distance from the screen for accurate vision testing.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Snellen Vision Test uses the microphone so you can read letters aloud.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Speech recognition converts your spoken letters into text during the test.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -288,11 +292,15 @@
 				DEVELOPMENT_TEAM = TTMGX76N94;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Used to measure your distance from the screen for accurate vision testing.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Snellen Vision Test uses the microphone so you can read letters aloud.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Speech recognition converts your spoken letters into text during the test.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -313,7 +321,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		2AD84C9D2FBD638300563E77 /* Build configuration list for PBXProject "Snellen Vision Test" */ = {
+		2AD84C9D2FBD638300563E77 /* Build configuration list for PBXProject "RealEyes" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				2AD84CAB2FBD638500563E77 /* Debug */,
@@ -322,7 +330,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		2AD84CAD2FBD638500563E77 /* Build configuration list for PBXNativeTarget "Snellen Vision Test" */ = {
+		2AD84CAD2FBD638500563E77 /* Build configuration list for PBXNativeTarget "RealEyes" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				2AD84CAE2FBD638500563E77 /* Debug */,

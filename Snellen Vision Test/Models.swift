@@ -1,0 +1,135 @@
+import Foundation
+import UIKit
+
+// MARK: - Snellen chart data
+
+let LETTER_POOL = ["E", "F", "P", "T", "O", "Z"]
+
+struct SnellenLevel {
+    let acuity: String
+    let letterCount: Int
+}
+
+let SNELLEN_LEVELS: [SnellenLevel] = [
+    SnellenLevel(acuity: "20/200", letterCount: 1),
+    SnellenLevel(acuity: "20/100", letterCount: 2),
+    SnellenLevel(acuity: "20/70",  letterCount: 3),
+    SnellenLevel(acuity: "20/50",  letterCount: 4),
+    SnellenLevel(acuity: "20/40",  letterCount: 5),
+    SnellenLevel(acuity: "20/30",  letterCount: 5),
+    SnellenLevel(acuity: "20/25",  letterCount: 5),
+    SnellenLevel(acuity: "20/20",  letterCount: 5),
+    SnellenLevel(acuity: "20/15",  letterCount: 5),
+]
+
+// MARK: - Font size per level (approximate at 20 inches)
+// Larger = earlier (worse) lines
+
+let LEVEL_FONT_SIZES: [CGFloat] = [120, 96, 78, 62, 50, 40, 33, 26, 20]
+
+// MARK: - Test state models
+
+struct TestLine: Identifiable {
+    let id = UUID()
+    let acuity: String
+    let letters: [String]
+    let fontSize: CGFloat
+}
+
+struct LineResult: Identifiable {
+    let id = UUID()
+    let acuity: String
+    let letters: [String]
+    let userInput: String
+    let errors: Int
+    let passed: Bool
+}
+
+// MARK: - Build the test
+
+func buildTestLines() -> [TestLine] {
+    zip(SNELLEN_LEVELS, LEVEL_FONT_SIZES).map { level, size in
+        let count = level.letterCount
+        let letters = (0..<count).map { _ in LETTER_POOL.randomElement()! }
+        return TestLine(acuity: level.acuity, letters: letters, fontSize: size)
+    }
+}
+
+// MARK: - Score a line
+
+func scoreLine(expected: [String], input: String) -> (errors: Int, passed: Bool) {
+    let cleaned = input.uppercased().filter { LETTER_POOL.contains(String($0)) }
+    let inputLetters = cleaned.map { String($0) }
+    let matched = zip(expected, inputLetters).filter { $0 == $1 }.count
+    let errors = expected.count - matched
+    return (errors, errors <= 1)
+}
+
+// MARK: - Determine best acuity from results
+
+func bestAcuity(from results: [LineResult]) -> String {
+    results.last(where: { $0.passed })?.acuity ?? "Unable to determine"
+}
+
+// MARK: - Physical font size calculation
+
+// Returns the font size (in SwiftUI points) that a Snellen letter should be
+// displayed at for a given ACTUAL viewing distance, such that the visual angle
+// matches the standard 20-foot Snellen chart.
+//
+// Formula:  size = (lineMultiplier × base20_20) × (distanceInches / 240)
+// where base20_20 = physical size of a 20/20 letter at 20 ft on this screen.
+func snellenFontSize(acuity: String, distanceInches: Double) -> CGFloat {
+    // 20/20 letter physical height at 20 feet = 8.73 mm
+    // Derive screen logical PPI from the device's native resolution
+    let screen   = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.screen
+    let nativeH  = screen?.nativeBounds.height ?? 2532
+    let scale    = screen?.nativeScale ?? 3.0
+    // Map known native heights to physical PPI
+    let physicalPPI: CGFloat
+    switch nativeH {
+    case 2796, 2868: physicalPPI = 460   // Pro Max (14/15/16)
+    case 2556, 2622: physicalPPI = 460   // Pro (15/16)
+    case 2532:       physicalPPI = 460   // 12/13/14 Pro
+    case 2436:       physicalPPI = 458   // X / XS / 11 Pro
+    case 2340:       physicalPPI = 476   // 12 mini / 13 mini
+    case 1792:       physicalPPI = 326   // XR / 11
+    case 1334:       physicalPPI = 326   // SE2/3 / 6-8
+    default:         physicalPPI = 326
+    }
+    let logicalPPI = physicalPPI / scale        // points per physical inch
+
+    // Physical height of a 20/20 letter at 20 feet = 8.73 mm = 0.3437 inches
+    let base20_20 = 0.3437 * logicalPPI         // ≈ 56 pt on a 163-PPI device
+
+    let lineMultiplier: CGFloat
+    switch acuity {
+    case "20/200": lineMultiplier = 10
+    case "20/100": lineMultiplier = 5
+    case "20/70":  lineMultiplier = 3.5
+    case "20/50":  lineMultiplier = 2.5
+    case "20/40":  lineMultiplier = 2
+    case "20/30":  lineMultiplier = 1.5
+    case "20/25":  lineMultiplier = 1.25
+    case "20/20":  lineMultiplier = 1
+    case "20/15":  lineMultiplier = 0.75
+    default:       lineMultiplier = 1
+    }
+
+    let distanceFactor = CGFloat(distanceInches) / 240.0   // 20 ft = 240 in
+    let raw = base20_20 * lineMultiplier * distanceFactor
+    return max(6, raw)   // never go below 6 pt (would be invisible)
+}
+
+// MARK: - Acuity interpretation
+
+func interpretAcuity(_ acuity: String) -> (label: String, color: String) {
+    switch acuity {
+    case "20/15":        return ("Exceptional — better than normal", "success")
+    case "20/20":        return ("Normal vision", "success")
+    case "20/25", "20/30": return ("Near-normal — likely fine", "accent")
+    case "20/40", "20/50": return ("Mild impairment — consider an exam", "muted")
+    case "20/70", "20/100": return ("Moderate impairment — see an optometrist", "danger")
+    default:             return ("Significant impairment — see a professional", "danger")
+    }
+}
