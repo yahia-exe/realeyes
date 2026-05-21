@@ -259,6 +259,7 @@
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Used to measure your distance from the screen for accurate vision testing.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Snellen Vision Test uses the microphone so you can read letters aloud.";
@@ -302,6 +303,7 @@
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES;
+				ENABLE_RESOURCE_ACCESS_CAMERA = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Used to measure your distance from the screen for accurate vision testing.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Snellen Vision Test uses the microphone so you can read letters aloud.";

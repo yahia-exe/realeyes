@@ -9,6 +9,8 @@ struct ContentView: View {
     @State private var selectedEye: String = "Both Eyes"
     @State private var visionCorrection: String = "Without Correction"
     @State private var testResults: [LineResult] = []
+    @State private var fixedDistance: Double = 20.0
+    @State private var useCameraDistance: Bool = false
 
     var body: some View {
         ZStack {
@@ -23,14 +25,22 @@ struct ContentView: View {
                     SetupView(
                         selectedEye: $selectedEye,
                         visionCorrection: $visionCorrection,
-                        onContinue: { go(.test) }
+                        onContinue: { distance, useCamera in
+                            fixedDistance = distance
+                            useCameraDistance = useCamera
+                            go(.test)
+                        }
                     )
 
                 case .test:
-                    TestView(onFinish: { results in
-                        testResults = results
-                        go(.results)
-                    })
+                    TestView(
+                        fixedDistance: fixedDistance,
+                        useCameraDistance: useCameraDistance,
+                        onFinish: { results in
+                            testResults = results
+                            go(.results)
+                        }
+                    )
 
                 case .results:
                     ResultsView(

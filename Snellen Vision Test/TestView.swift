@@ -66,10 +66,13 @@ final class SpeechEngine {
 // MARK: - Test view
 
 struct TestView: View {
+    let fixedDistance: Double        // arm-length value entered in Setup
+    let useCameraDistance: Bool      // true = camera mode, false = fixed
     let onFinish: ([LineResult]) -> Void
 
     @EnvironmentObject var cam: CameraDistanceManager
 
+    @FocusState private var typingFocused: Bool
     @State private var lines: [TestLine] = buildTestLines()
     @State private var index: Int = 0
     @State private var results: [LineResult] = []
@@ -88,7 +91,12 @@ struct TestView: View {
     var current: TestLine? { index < lines.count ? lines[index] : nil }
     var progress: CGFloat { lines.isEmpty ? 0 : CGFloat(index) / CGFloat(lines.count) }
 
-    var effectiveDistance: Double { cam.estimatedDistanceIn > 8 ? cam.estimatedDistanceIn : 20.0 }
+    var effectiveDistance: Double {
+        if useCameraDistance {
+            return cam.estimatedDistanceIn > 8 ? cam.estimatedDistanceIn : fixedDistance
+        }
+        return fixedDistance   // arm-length: never changes during the test
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -97,6 +105,7 @@ struct TestView: View {
             Spacer()
             inputArea
         }
+        .onTapGesture { typingFocused = false }
         .onAppear { lines = buildTestLines() }
         .onChange(of: inputMode) { _, _ in
             speech.stop()
@@ -164,8 +173,8 @@ struct TestView: View {
                     Text(line.letters.joined(separator: "  "))
                         .font(.system(size: fontSize, weight: .bold, design: .monospaced))
                         .foregroundColor(.black)
-                        .minimumScaleFactor(0.2)
                         .lineLimit(1)
+                        .fixedSize()          // never clip or compress — true physical size
                         .padding(.horizontal, 24)
                         .id("\(line.id)-\(Int(effectiveDistance))")
 
@@ -189,7 +198,7 @@ struct TestView: View {
             }
         }
         .padding(.horizontal, 20)
-        .frame(height: 240)
+        .frame(minHeight: 180)
         .onAppear { cardPulse = true }
     }
 
@@ -216,6 +225,7 @@ struct TestView: View {
                     .font(.system(size: 28, weight: .bold, design: .monospaced))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white)
+                    .focused($typingFocused)
                     #if os(iOS)
                     .textInputAutocapitalization(.characters)
                     #endif
@@ -386,7 +396,7 @@ private struct ProgressRing: View {
 #Preview {
     ZStack {
         AmbientBackground()
-        TestView(onFinish: { _ in })
+        TestView(fixedDistance: 20, useCameraDistance: false, onFinish: { _ in })
             .environmentObject(CameraDistanceManager())
     }
 }

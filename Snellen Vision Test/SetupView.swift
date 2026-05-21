@@ -5,7 +5,7 @@ enum DistanceMode { case manual, camera }
 struct SetupView: View {
     @Binding var selectedEye: String
     @Binding var visionCorrection: String
-    let onContinue: () -> Void
+    let onContinue: (Double, Bool) -> Void   // (distance, useCameraDistance)
 
     @State private var viewingDistance: Double = 0
     @State private var distanceMode: DistanceMode = .manual
@@ -116,7 +116,7 @@ struct SetupView: View {
                         }
                     } else {
                         cam.stop()
-                        onContinue()
+                        onContinue(viewingDistance, distanceMode == .camera)
                     }
                 }
                 .padding(.top, 4)
@@ -358,7 +358,7 @@ struct SetupView: View {
         SetupView(
             selectedEye: .constant("Both Eyes"),
             visionCorrection: .constant("Without Correction"),
-            onContinue: {}
+            onContinue: { _, _ in }
         )
     }
 }

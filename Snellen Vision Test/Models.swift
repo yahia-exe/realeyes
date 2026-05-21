@@ -3,6 +3,7 @@ import Foundation
 import UIKit
 #else
 import AppKit
+import CoreGraphics
 #endif
 
 // MARK: - Snellen chart data
@@ -102,13 +103,27 @@ func snellenFontSize(acuity: String, distanceInches: Double) -> CGFloat {
     default:         physicalPPI = 326
     }
     #else
-    let scale: CGFloat      = NSScreen.main?.backingScaleFactor ?? 2.0
-    let physicalPPI: CGFloat = 110  // typical Mac display (~110 physical PPI)
+    // Measure the actual physical PPI of whatever screen is attached.
+    // CGDisplayScreenSize → physical mm; mode.pixelWidth → native pixel count.
+    let displayID        = CGMainDisplayID()
+    let physWidthMM      = CGDisplayScreenSize(displayID).width          // mm
+    let physWidthIn      = physWidthMM / 25.4                            // inches
+    let nativePixelWidth: CGFloat
+    if let mode = CGDisplayCopyDisplayMode(displayID) {
+        nativePixelWidth = CGFloat(mode.pixelWidth)
+    } else {
+        nativePixelWidth = CGFloat(CGDisplayPixelsWide(displayID))
+    }
+    let physicalPPI      = nativePixelWidth / max(physWidthIn, 1)
+    let scale            = NSScreen.main?.backingScaleFactor ?? 2.0
     #endif
     let logicalPPI = physicalPPI / scale        // points per physical inch
 
-    // Physical height of a 20/20 letter at 20 feet = 8.73 mm = 0.3437 inches
-    let base20_20 = 0.3437 * logicalPPI         // ≈ 56 pt on a 163-PPI device
+    // Physical cap height of a 20/20 letter at 20 feet = 8.73 mm = 0.3437 in
+    // SF font cap height ≈ 71% of the typographic em (point size).
+    // To get a rendered capital of height H we need point size = H / 0.71.
+    let capHeightRatio: CGFloat = 0.71
+    let targetCapHeight20_20 = 0.3437 * logicalPPI   // desired cap height in pts
 
     let lineMultiplier: CGFloat
     switch acuity {
@@ -125,8 +140,9 @@ func snellenFontSize(acuity: String, distanceInches: Double) -> CGFloat {
     }
 
     let distanceFactor = CGFloat(distanceInches) / 240.0   // 20 ft = 240 in
-    let raw = base20_20 * lineMultiplier * distanceFactor
-    return max(6, raw)   // never go below 6 pt (would be invisible)
+    let targetCapHeight = targetCapHeight20_20 * lineMultiplier * distanceFactor
+    let pointSize = targetCapHeight / capHeightRatio       // correct em size
+    return max(8, pointSize)
 }
 
 // MARK: - Acuity interpretation
