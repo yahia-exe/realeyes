@@ -1,5 +1,27 @@
 import SwiftUI
 
+// MARK: - Back button
+
+struct BackButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("Back")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+            }
+            .foregroundColor(.snAccent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.snAccent.opacity(0.1))
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(Color.snAccent.opacity(0.25), lineWidth: 1))
+        }
+    }
+}
+
 // MARK: - Card container
 
 struct SnellenCard<Content: View>: View {

@@ -1,10 +1,13 @@
 import SwiftUI
+import AVFoundation
 
 enum DistanceMode { case manual, camera }
 
 struct SetupView: View {
     @Binding var selectedEye: String
     @Binding var visionCorrection: String
+    @Binding var inputMode: InputMode
+    let onBack: () -> Void
     let onContinue: (Double, Bool) -> Void   // (distance, useCameraDistance)
 
     @State private var viewingDistance: Double = 0
@@ -13,6 +16,7 @@ struct SetupView: View {
     @State private var inputError: String? = nil
     @FocusState private var fieldFocused: Bool
     @StateObject private var cam = CameraDistanceManager()
+    @State private var audioPlayer: AVAudioPlayer?
 
     let eyeOptions = [
         ("Both Eyes", "eyes"),
@@ -34,7 +38,13 @@ struct SetupView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 20) {
 
-                // ── Header ───────────────────────────────────────────────────
+                // ── Back + Header ────────────────────────────────────────────
+                HStack {
+                    BackButton(action: onBack)
+                    Spacer()
+                }
+                .padding(.top, 56)
+
                 VStack(spacing: 6) {
                     Text("Setup")
                         .font(.system(size: 34, weight: .black, design: .rounded))
@@ -43,7 +53,6 @@ struct SetupView: View {
                         .font(.system(size: 14, design: .rounded))
                         .foregroundColor(.snMuted)
                 }
-                .padding(.top, 64)
                 .padding(.bottom, 4)
 
                 // ── How it works ─────────────────────────────────────────────
@@ -55,7 +64,7 @@ struct SetupView: View {
                         InstructionRow(number: "2",
                             text: "Hold your phone at that distance and read each line of letters")
                         InstructionRow(number: "3",
-                            text: "The smallest line you pass is your visual acuity")
+                            text: "The smallest line you pass represents your visual acuity")
                     }
                 }
 
@@ -105,6 +114,19 @@ struct SetupView: View {
                     }
                 }
 
+                // ── Input mode ───────────────────────────────────────────────
+                SnellenCard {
+                    VStack(alignment: .leading, spacing: 14) {
+                        SectionLabel(text: "ANSWER MODE")
+                        SelectionRow(label: "Type answers", icon: "keyboard",
+                                     isSelected: inputMode == .typing,
+                                     onTap: { inputMode = .typing })
+                        SelectionRow(label: "Speak answers", icon: "mic.fill",
+                                     isSelected: inputMode == .voice,
+                                     onTap: { inputMode = .voice })
+                    }
+                }
+
                 // ── CTA ──────────────────────────────────────────────────────
                 PrimaryButton(label: "Start Test", icon: "arrow.right") {
                     fieldFocused = false
@@ -116,6 +138,9 @@ struct SetupView: View {
                         }
                     } else {
                         cam.stop()
+                        audioPlayer?.stop()
+                        audioPlayer = nil
+                        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                         onContinue(viewingDistance, distanceMode == .camera)
                     }
                 }
@@ -130,8 +155,17 @@ struct SetupView: View {
         .onTapGesture { fieldFocused = false }
         .onAppear {
             if viewingDistance > 0 { inputText = "\(Int(viewingDistance))" }
+            playHowItWorks()
         }
-        .onDisappear { cam.stop() }
+        .onDisappear {
+            cam.stop()
+            // Only stop audio if it's still playing (not already stopped by the Start Test button)
+            if let player = audioPlayer, player.isPlaying {
+                player.stop()
+                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            }
+            audioPlayer = nil
+        }
         .onChange(of: cam.estimatedDistanceIn) { _, dist in
             if distanceMode == .camera && dist > 0 {
                 viewingDistance = dist
@@ -147,6 +181,16 @@ struct SetupView: View {
                 inputText = ""
             }
         }
+    }
+
+    // MARK: - How it works audio
+
+    private func playHowItWorks() {
+        guard let url = Bundle.main.url(forResource: "setup_how_it_works", withExtension: "mp3") else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: .duckOthers)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        audioPlayer = try? AVAudioPlayer(contentsOf: url)
+        audioPlayer?.play()
     }
 
     // MARK: - Mode tab button
@@ -358,6 +402,8 @@ struct SetupView: View {
         SetupView(
             selectedEye: .constant("Both Eyes"),
             visionCorrection: .constant("Without Correction"),
+            inputMode: .constant(.typing),
+            onBack: {},
             onContinue: { _, _ in }
         )
     }

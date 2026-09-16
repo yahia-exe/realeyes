@@ -2,11 +2,44 @@ import SwiftUI
 
 struct HomeView: View {
     let onStart: () -> Void
+    var onHistory: (() -> Void)? = nil
+    var isGuest: Bool = false
+    @EnvironmentObject var auth: AuthManager
     @State private var appeared = false
 
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
+
+            // ── Top-right button: history for signed-in users, sign-in prompt for guests
+            HStack {
+                Spacer()
+                if isGuest {
+                    Button(action: { auth.signOut() }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "person.crop.circle")
+                                .font(.system(size: 14))
+                            Text("Sign In")
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        }
+                        .foregroundColor(.snAccent)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Color.snAccent.opacity(0.1))
+                        .clipShape(Capsule())
+                        .overlay(Capsule().strokeBorder(Color.snAccent.opacity(0.3), lineWidth: 1))
+                    }
+                } else if let onHistory {
+                    Button(action: onHistory) {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.system(size: 18))
+                            .foregroundColor(.snMuted)
+                            .padding(12)
+                    }
+                }
+            }
+            .padding(.trailing, 8)
+            .padding(.top, 12)
 
             // ── Logo ────────────────────────────────────────────────────────
             ZStack {
@@ -93,6 +126,6 @@ struct HomeView: View {
 #Preview {
     ZStack {
         AmbientBackground()
-        HomeView(onStart: {})
+        HomeView(onStart: {}).environmentObject(AuthManager())
     }
 }

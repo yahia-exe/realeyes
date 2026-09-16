@@ -1,4 +1,5 @@
 import SwiftUI
+import FirebaseAuth
 
 struct ResultsView: View {
     let results: [LineResult]
@@ -6,6 +7,23 @@ struct ResultsView: View {
     let correction: String
     let onRetake: () -> Void
     let onHome: () -> Void
+    var onHistory: (() -> Void)? = nil
+
+    @EnvironmentObject var auth: AuthManager
+    @State private var saved = false
+
+    // MARK: - Email state
+    private enum MailState: Equatable {
+        case idle, sending, sent, failed(String)
+        static func == (lhs: MailState, rhs: MailState) -> Bool {
+            switch (lhs, rhs) {
+            case (.idle, .idle), (.sending, .sending), (.sent, .sent): return true
+            case (.failed(let a), .failed(let b)): return a == b
+            default: return false
+            }
+        }
+    }
+    @State private var mailState: MailState = .idle
 
     private var best: String { bestAcuity(from: results) }
     private var passed: Int  { results.filter(\.passed).count }
@@ -101,11 +119,106 @@ struct ResultsView: View {
                 // ── Actions ──────────────────────────────────────────────────
                 VStack(spacing: 12) {
                     PrimaryButton(label: "Retake Test", icon: "arrow.clockwise", action: onRetake)
+
+                    // Email results button — signed-in users only
+                    if auth.currentUser?.email != nil && !auth.isGuest {
+                        emailButton
+                    } else if auth.isGuest {
+                        Button { auth.signOut() } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "person.crop.circle.badge.plus")
+                                    .font(.system(size: 14))
+                                Text("Sign in to save & email results")
+                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            }
+                            .foregroundColor(.snMuted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(Color.snBgCard)
+                            .clipShape(Capsule())
+                            .overlay(Capsule().strokeBorder(Color.snBorder, lineWidth: 1))
+                        }
+                    }
+
+                    if let onHistory {
+                        GhostButton(label: "View History", action: onHistory)
+                    }
                     GhostButton(label: "Back to Home", action: onHome)
                 }
                 .padding(.bottom, 48)
             }
             .padding(.horizontal, 20)
+        }
+        .onAppear {
+            guard !saved, auth.currentUser != nil, !auth.isGuest else { return }
+            saved = true
+            Task { await auth.saveResult(eye: eye, correction: correction, results: results) }
+        }
+    }
+
+    // MARK: - Email sub-view
+
+    private var emailButton: some View {
+        Button {
+            guard mailState == .idle else { return }
+            Task { await sendResultsEmail() }
+        } label: {
+            HStack(spacing: 8) {
+                Group {
+                    if mailState == .sending {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .tint(.snMuted)
+                            .scaleEffect(0.85)
+                    } else {
+                        Image(systemName: mailState == .sent ? "checkmark.circle.fill" : "envelope")
+                            .font(.system(size: 15))
+                            .foregroundColor(mailState == .sent ? .snSuccess : .snMuted)
+                    }
+                }
+                Text(buttonLabel)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundColor(mailState == .sent ? .snSuccess : .snMuted)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(Color.snBgCard)
+            .clipShape(Capsule())
+            .overlay(
+                Capsule().strokeBorder(
+                    mailState == .sent ? Color.snSuccess.opacity(0.5) : Color.snBorder,
+                    lineWidth: 1
+                )
+            )
+        }
+        .disabled(mailState != .idle)
+        .animation(.spring(response: 0.3), value: mailState)
+    }
+
+    private var buttonLabel: String {
+        switch mailState {
+        case .idle:           return "Email My Results"
+        case .sending:        return "Sending…"
+        case .sent:           return "Results Sent!"
+        case .failed(let e):  return e
+        }
+    }
+
+    private func sendResultsEmail() async {
+        guard let email = auth.currentUser?.email else { return }
+        mailState = .sending
+        do {
+            try await EmailService.sendHTML(
+                to: email,
+                subject: "Your RealEyes Vision Test Results",
+                html: buildResultsHTML(results: results, eye: eye, correction: correction)
+            )
+            mailState = .sent
+        } catch {
+            mailState = .failed(error.localizedDescription)
+            // Reset after 4 seconds so the user can retry
+            try? await Task.sleep(for: .seconds(4))
+            if case .failed = mailState { mailState = .idle }
         }
     }
 
@@ -203,5 +316,6 @@ struct ResultsView: View {
             onRetake: {},
             onHome: {}
         )
+        .environmentObject(AuthManager())
     }
 }

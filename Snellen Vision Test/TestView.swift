@@ -22,6 +22,10 @@ final class SpeechEngine {
     }
 
     private func beginSession(onResult: @escaping (String) -> Void) throws {
+        // Reclaim the audio session for recording (overrides any prior .playback session)
+        try AVAudioSession.sharedInstance().setCategory(.record, mode: .measurement, options: .duckOthers)
+        try AVAudioSession.sharedInstance().setActive(true, options: .notifyOthersOnDeactivation)
+
         stop()
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
@@ -68,6 +72,8 @@ final class SpeechEngine {
 struct TestView: View {
     let fixedDistance: Double        // arm-length value entered in Setup
     let useCameraDistance: Bool      // true = camera mode, false = fixed
+    let inputMode: InputMode
+    let onBack: () -> Void
     let onFinish: ([LineResult]) -> Void
 
     @EnvironmentObject var cam: CameraDistanceManager
@@ -76,12 +82,13 @@ struct TestView: View {
     @State private var lines: [TestLine] = buildTestLines()
     @State private var index: Int = 0
     @State private var results: [LineResult] = []
-    @State private var inputMode: InputMode = .typing
     @State private var typedInput: String = ""
     @State private var lineOutcome: LineOutcome = .pending
     @State private var cardPulse: Bool = false
     @State private var isRecording = false
     @State private var recognizedText = ""
+    // Pre-computed bar heights — stable, never change on redraw
+    private let barHeights: [CGFloat] = [14, 24, 18, 28, 16, 22, 12, 26]
 
     // Plain class stored in @State — persists across redraws, no observation needed
     @State private var speech = SpeechEngine()
@@ -107,17 +114,14 @@ struct TestView: View {
         }
         .onTapGesture { typingFocused = false }
         .onAppear { lines = buildTestLines() }
-        .onChange(of: inputMode) { _, _ in
-            speech.stop()
-            isRecording = false
-            recognizedText = ""
-        }
     }
 
     // MARK: Top bar
 
     private var topBar: some View {
         HStack {
+            BackButton(action: onBack)
+
             VStack(alignment: .leading, spacing: 2) {
                 Text("Line \(index + 1) of \(lines.count)")
                     .font(.system(size: 12, design: .rounded))
@@ -206,8 +210,6 @@ struct TestView: View {
 
     private var inputArea: some View {
         VStack(spacing: 14) {
-            ModeToggle(selection: $inputMode).padding(.horizontal, 50)
-
             if inputMode == .typing { typingPanel } else { voicePanel }
 
             Button("Skip this line") { skipLine() }
@@ -259,16 +261,18 @@ struct TestView: View {
     private var voicePanel: some View {
         SnellenCard {
             VStack(spacing: 16) {
-                // Recognized letters display
-                if !recognizedText.isEmpty {
+
+                // Fixed-height display area — never resizes
+                ZStack {
+                    // Recognized text + restart (shown when there's text)
                     HStack(alignment: .center, spacing: 12) {
-                        Text(recognizedText)
+                        Text(recognizedText.isEmpty ? " " : recognizedText)
                             .font(.system(size: 28, weight: .bold, design: .monospaced))
                             .foregroundColor(.snAccent)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
+                            .opacity(recognizedText.isEmpty ? 0 : 1)
 
-                        // Restart button — visible whenever text exists
                         Button(action: restartRecording) {
                             Image(systemName: "arrow.counterclockwise")
                                 .font(.system(size: 16, weight: .semibold))
@@ -278,19 +282,19 @@ struct TestView: View {
                                 .clipShape(Circle())
                                 .overlay(Circle().strokeBorder(Color.snBorder, lineWidth: 1))
                         }
+                        .opacity(recognizedText.isEmpty ? 0 : 1)
                     }
-                    .transition(.opacity.combined(with: .scale))
-                } else if isRecording {
-                    // Animated listening indicator
-                    HStack(spacing: 6) {
-                        ForEach(0..<4) { i in
+
+                    // Waveform bars (shown while recording and no text yet)
+                    HStack(spacing: 5) {
+                        ForEach(barHeights.indices, id: \.self) { i in
                             RoundedRectangle(cornerRadius: 2)
                                 .fill(Color.snAccent)
-                                .frame(width: 4, height: CGFloat.random(in: 10...28))
+                                .frame(width: 4, height: barHeights[i])
                                 .animation(
-                                    .easeInOut(duration: 0.4)
+                                    .easeInOut(duration: Double.random(in: 0.35...0.55))
                                         .repeatForever(autoreverses: true)
-                                        .delay(Double(i) * 0.1),
+                                        .delay(Double(i) * 0.08),
                                     value: isRecording
                                 )
                         }
@@ -299,10 +303,12 @@ struct TestView: View {
                             .foregroundColor(.snMuted)
                             .padding(.leading, 4)
                     }
-                    .transition(.opacity)
+                    .opacity(isRecording && recognizedText.isEmpty ? 1 : 0)
                 }
+                .frame(height: 40)
+                .animation(.easeInOut(duration: 0.2), value: recognizedText.isEmpty)
 
-                // Main mic button
+                // Mic button — fixed size, never shifts layout
                 Button(action: toggleRecording) {
                     HStack(spacing: 10) {
                         Image(systemName: isRecording ? "stop.circle.fill" : "mic.fill")
@@ -396,7 +402,7 @@ private struct ProgressRing: View {
 #Preview {
     ZStack {
         AmbientBackground()
-        TestView(fixedDistance: 20, useCameraDistance: false, onFinish: { _ in })
+        TestView(fixedDistance: 20, useCameraDistance: false, inputMode: .typing, onBack: {}, onFinish: { _ in })
             .environmentObject(CameraDistanceManager())
     }
 }
