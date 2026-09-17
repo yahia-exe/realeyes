@@ -92,6 +92,8 @@ struct TestView: View {
 
     // Plain class stored in @State — persists across redraws, no observation needed
     @State private var speech = SpeechEngine()
+    // Smoothed distance — only updates when camera distance changes by > 1.5 inches
+    @State private var displayDistance: Double = 20
 
     enum LineOutcome { case pending, pass, fail }
 
@@ -102,7 +104,7 @@ struct TestView: View {
         if useCameraDistance {
             return cam.estimatedDistanceIn > 8 ? cam.estimatedDistanceIn : fixedDistance
         }
-        return fixedDistance   // arm-length: never changes during the test
+        return fixedDistance
     }
 
     var body: some View {
@@ -113,7 +115,15 @@ struct TestView: View {
             inputArea
         }
         .onTapGesture { typingFocused = false }
-        .onAppear { lines = buildTestLines() }
+        .onAppear {
+            lines = buildTestLines()
+            displayDistance = effectiveDistance
+        }
+        .onChange(of: effectiveDistance) { _, newVal in
+            if abs(newVal - displayDistance) > 0.75 {
+                displayDistance = newVal
+            }
+        }
     }
 
     // MARK: Top bar
@@ -172,7 +182,7 @@ struct TestView: View {
                            value: cardPulse)
 
             if let line = current {
-                let fontSize = snellenFontSize(acuity: line.acuity, distanceInches: effectiveDistance)
+                let fontSize = snellenFontSize(acuity: line.acuity, distanceInches: displayDistance)
                 VStack(spacing: 20) {
                     Text(line.letters.joined(separator: "  "))
                         .font(.system(size: fontSize, weight: .bold, design: .monospaced))
@@ -180,7 +190,7 @@ struct TestView: View {
                         .lineLimit(1)
                         .fixedSize()          // never clip or compress — true physical size
                         .padding(.horizontal, 24)
-                        .id("\(line.id)-\(Int(effectiveDistance))")
+                        .id("\(line.id)-\(Int(displayDistance))")
 
                     if lineOutcome != .pending {
                         HStack(spacing: 6) {
