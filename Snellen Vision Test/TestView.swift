@@ -92,8 +92,9 @@ struct TestView: View {
 
     // Plain class stored in @State — persists across redraws, no observation needed
     @State private var speech = SpeechEngine()
-    // Smoothed distance — only updates when camera distance changes by > 1.5 inches
+    // Smoothed distance — only updates when camera distance changes by > 3 inches for 1 second
     @State private var displayDistance: Double = 20
+    @State private var distanceUpdateTimer: Timer? = nil
 
     enum LineOutcome { case pending, pass, fail }
 
@@ -120,8 +121,20 @@ struct TestView: View {
             displayDistance = effectiveDistance
         }
         .onChange(of: effectiveDistance) { _, newVal in
-            if abs(newVal - displayDistance) > 0.75 {
-                displayDistance = newVal
+            if abs(newVal - displayDistance) > 3 {
+                // Only start a timer if one isn't already pending
+                if distanceUpdateTimer == nil {
+                    distanceUpdateTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { _ in
+                        DispatchQueue.main.async {
+                            displayDistance = effectiveDistance
+                            distanceUpdateTimer = nil
+                        }
+                    }
+                }
+            } else {
+                // Came back within range — cancel any pending update
+                distanceUpdateTimer?.invalidate()
+                distanceUpdateTimer = nil
             }
         }
     }
