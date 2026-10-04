@@ -36,11 +36,11 @@ extension Color {
 // MARK: - Gradient helpers
 
 extension LinearGradient {
-    static let accentGradient = LinearGradient(
+    @MainActor static let accentGradient = LinearGradient(
         colors: [.snAccent, .snGlow],
         startPoint: .leading, endPoint: .trailing
     )
-    static let accentGradientDiag = LinearGradient(
+    @MainActor static let accentGradientDiag = LinearGradient(
         colors: [.snAccent, .snAccent2],
         startPoint: .topLeading, endPoint: .bottomTrailing
     )
