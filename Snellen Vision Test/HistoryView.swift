@@ -33,23 +33,6 @@ struct HistoryView: View {
                         }
                     }
                     Spacer()
-                    Button {
-                        auth.signOut()
-                        dismiss()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "rectangle.portrait.and.arrow.right")
-                                .font(.system(size: 13))
-                            Text("Sign Out")
-                                .font(.system(size: 13, design: .rounded))
-                        }
-                        .foregroundColor(.snDanger)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(Color.snDanger.opacity(0.1))
-                        .clipShape(Capsule())
-                        .overlay(Capsule().strokeBorder(Color.snDanger.opacity(0.3), lineWidth: 1))
-                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 60)

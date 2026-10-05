@@ -152,6 +152,28 @@ final class AuthManager: ObservableObject {
         isEmailVerifiedLocally = false
     }
 
+    func deleteAccount() async {
+        guard let uid = currentUser?.uid, let user = currentUser else { return }
+        isLoading = true; errorMessage = nil
+        do {
+            // Delete all results subcollection documents
+            let snap = try await db.collection("users").document(uid)
+                                   .collection("results").getDocuments()
+            for doc in snap.documents {
+                try await doc.reference.delete()
+            }
+            // Delete user document
+            try await db.collection("users").document(uid).delete()
+            // Delete Firebase Auth account
+            try await user.delete()
+            needsLoginVerification = false
+            isEmailVerifiedLocally = false
+        } catch {
+            errorMessage = friendlyError(error)
+        }
+        isLoading = false
+    }
+
     func resetPassword(email: String) async {
         isLoading = true; errorMessage = nil
         do {

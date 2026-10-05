@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     let onStart: () -> Void
     var onHistory: (() -> Void)? = nil
+    var onSettings: (() -> Void)? = nil
     var isGuest: Bool = false
     @EnvironmentObject var auth: AuthManager
     @State private var appeared = false
@@ -11,8 +12,24 @@ struct HomeView: View {
         VStack(spacing: 0) {
             Spacer()
 
-            // ── Top-right button: history for signed-in users, sign-in prompt for guests
+            // ── Top bar: History (left) · Settings or Sign In (right) ─────────
             HStack {
+                if !isGuest, let onHistory {
+                    Button(action: onHistory) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .font(.system(size: 14))
+                            Text("History")
+                                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        }
+                        .foregroundColor(.snMuted)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Color.snBgCard)
+                        .clipShape(Capsule())
+                        .overlay(Capsule().strokeBorder(Color.snBorder, lineWidth: 1))
+                    }
+                }
                 Spacer()
                 if isGuest {
                     Button(action: { auth.signOut() }) {
@@ -29,16 +46,16 @@ struct HomeView: View {
                         .clipShape(Capsule())
                         .overlay(Capsule().strokeBorder(Color.snAccent.opacity(0.3), lineWidth: 1))
                     }
-                } else if let onHistory {
-                    Button(action: onHistory) {
-                        Image(systemName: "clock.arrow.circlepath")
+                } else if let onSettings {
+                    Button(action: onSettings) {
+                        Image(systemName: "gearshape.fill")
                             .font(.system(size: 18))
                             .foregroundColor(.snMuted)
                             .padding(12)
                     }
                 }
             }
-            .padding(.trailing, 8)
+            .padding(.horizontal, 8)
             .padding(.top, 12)
 
             // ── Logo ────────────────────────────────────────────────────────

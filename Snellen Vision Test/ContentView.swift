@@ -15,7 +15,8 @@ struct ContentView: View {
     @State private var testResults: [LineResult] = []
     @State private var fixedDistance: Double = 20.0
     @State private var useCameraDistance: Bool = false
-    @State private var showHistory = false
+    @State private var showHistory  = false
+    @State private var showSettings = false
 
     var body: some View {
         ZStack {
@@ -49,7 +50,8 @@ struct ContentView: View {
                     case .home:
                         HomeView(
                             onStart: { go(.setup) },
-                            onHistory: auth.isGuest ? nil : { showHistory = true },
+                            onHistory:  auth.isGuest ? nil : { showHistory  = true },
+                            onSettings: auth.isGuest ? nil : { showSettings = true },
                             isGuest: auth.isGuest
                         )
 
@@ -108,7 +110,8 @@ struct ContentView: View {
         .animation(.spring(response: 0.42, dampingFraction: 0.88), value: auth.currentUser == nil)
         .animation(.spring(response: 0.42, dampingFraction: 0.88), value: auth.isEmailVerified)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showHistory) { HistoryView() }
+        .sheet(isPresented: $showHistory)  { HistoryView() }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .onChange(of: screen) { _, newScreen in
             if newScreen == .test { cam.start() }
             else                  { cam.stop()  }
