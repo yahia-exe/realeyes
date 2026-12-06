@@ -64,6 +64,17 @@ final class AuthManager: ObservableObject {
 
     func signIn(email: String, password: String) async {
         isLoading = true; errorMessage = nil
+        // Demo account bypass for App Store review
+        if email == "realeyes.tester@gmail.com" {
+            do {
+                try await Auth.auth().signIn(withEmail: email, password: password)
+                needsLoginVerification = false
+            } catch {
+                errorMessage = friendlyError(error)
+            }
+            isLoading = false
+            return
+        }
         // Flag before sign-in so the verification gate shows immediately after
         // the auth state listener fires — prevents a flash of the main app.
         needsLoginVerification = true
@@ -269,6 +280,12 @@ final class AuthManager: ObservableObject {
     /// Loads the verified flag from Firestore (falls back to Firebase Auth's flag for legacy users).
     func loadUserProfile() async {
         guard let uid = currentUser?.uid else { return }
+        // Demo account bypass for App Store review
+        if currentUser?.email == "realeyes.tester@gmail.com" {
+            isEmailVerifiedLocally = true
+            await loadHistory()
+            return
+        }
         if let doc  = try? await db.collection("users").document(uid).getDocument(),
            let data = doc.data(),
            let v    = data["emailVerified"] as? Bool {

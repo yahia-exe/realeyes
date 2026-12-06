@@ -59,6 +59,12 @@ struct PrivacyConsentView: View {
                     ScrollView(showsIndicators: true) {
                         VStack(alignment: .leading, spacing: 14) {
                             policySection(
+                                icon: "exclamationmark.triangle.fill",
+                                title: "Not a Medical Tool",
+                                body: "RealEyes is a general wellness screening app, not a medical device. Results are not a diagnosis and do not replace a professional eye exam. Always consult a qualified eye care provider for medical advice."
+                            )
+                            Divider().background(Color.snBorder)
+                            policySection(
                                 icon: "camera.fill",
                                 title: "Camera",
                                 body: "Used only to measure your distance from the screen. No photos or video are stored."

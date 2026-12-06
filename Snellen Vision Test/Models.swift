@@ -365,22 +365,22 @@ private let _kDevicePPI: [String: CGFloat] = [
 func interpretAcuity(_ acuity: String) -> (label: String, color: String) {
     switch acuity {
     case "20/15":
-        return ("Better than 20/20 — sharper than average vision. No correction needed.", "success")
+        return ("Better than average — you could read smaller letters than most people at this distance.", "success")
     case "20/20":
-        return ("20/20 — clinically normal vision. No correction indicated.", "success")
+        return ("20/20 — typical vision for this distance. Most people see this clearly.", "success")
     case "20/25":
-        return ("Slightly below 20/20 but within the acceptable range for most daily tasks.", "accent")
+        return ("Slightly below 20/20 but most people can manage everyday tasks at this level.", "accent")
     case "20/30":
-        return ("Mildly reduced. An eye exam is recommended to see if glasses or contacts would help.", "accent")
+        return ("Somewhat reduced. Consider speaking with an eye care provider.", "accent")
     case "20/40":
-        return ("Below the legal driving standard in most states. An eye exam and corrective lenses are advised.", "muted")
+        return ("Reduced vision at this distance. Consider speaking with an eye care provider.", "muted")
     case "20/50":
-        return ("Moderately reduced. Fine print and detailed tasks will be difficult. See an optometrist.", "muted")
+        return ("Noticeably reduced. Fine print and detailed tasks may be harder. Consider speaking with an eye care provider.", "muted")
     case "20/70":
-        return ("Significantly reduced acuity. Classified as low vision. An ophthalmologist evaluation is recommended.", "danger")
+        return ("Significantly reduced. Consider speaking with an eye care provider.", "danger")
     case "20/100":
-        return ("Substantially reduced acuity. Daily activities may be affected. Please see an ophthalmologist.", "danger")
+        return ("Substantially reduced. Consider speaking with an eye care provider.", "danger")
     default:
-        return ("Severely reduced acuity. Please seek an urgent evaluation with an ophthalmologist.", "danger")
+        return ("Very reduced vision detected. Consider speaking with an eye care provider.", "danger")
     }
 }
